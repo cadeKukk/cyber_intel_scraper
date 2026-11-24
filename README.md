@@ -102,21 +102,42 @@ paths = db.export_to_json(output_dir="exports")   # one JSON file per record typ
 
 ## manimgl animations
 
-`manimgl animations/` holds [3Blue1Brown manim](https://github.com/3b1b/manim) (`manimgl`) scenes built from this research. They use numbers typed into the scripts, not the database.
+`manimgl animations/` holds [3Blue1Brown manim](https://github.com/3b1b/manim) (`manimgl`) scenes built from this research. They use numbers typed into the scripts, not the database, and the scripts don't cite where those numbers come from, so read the charts as slides from a presentation, not as data.
+
+| | |
+|---|---|
+| ![Org chart titled U.S. Cybersecurity Organization: an Executive box above DHS, DoD, DoJ, ODNI, State and JCC, each with its agencies below](docs/stills/org-chart.png) | ![Three stacked boxes listing high-tier, medium-tier and low-tier threats with three examples each](docs/stills/threat-tiers.png) |
+| `JCC.py` · `CyberSecurityOrgChart` | `CTHREAT.py` · `CyberThreatTiers` |
+| ![A five by five grid titled Cyber Threat Matrix with impact and likelihood axes and nine labelled threat types placed on it](docs/stills/threat-matrix.png) | ![Pie chart titled Total Cyber Attacks, 800,944 reported incidents (2024), split into eight labelled incident types](docs/stills/attacks-by-type.png) |
+| `CTHREAT.py` · `SimpleThreatMatrix` | `cyberdif.py` · `CyberAttacksPieChart` |
+| ![Pie chart and legend titled Primary Nation-State Actors with five slices and named groups under each](docs/stills/attack-origins.png) | ![Pie chart and legend of target categories under the heading Critical Infrastructure: 92% of monetary cost](docs/stills/terror-targets.png) |
+| `terror.py` · `AttackOriginsPieChart` | `cyberterror.py` · `CyberTerrorTargets` |
+| ![Six coloured tiles under the heading Target Sectors: energy, government, financial, healthcare, transportation and water systems](docs/stills/target-sectors.png) | ![A scrolling list of cybersecurity organisations and their acronyms beside a QR code](docs/stills/sources.png) |
+| `simple_terror.py` · `CyberTerrorismScene` | `ters.py` · `CybersecuritySources` |
+
+*One frame from each scene, rendered on 2026-11-24 with ManimGL 1.7.2 on Python 3.11. Labels that overlap here overlap in the animations too.*
 
 | File | Scenes |
 |---|---|
 | `CTHREAT.py` | `CyberThreatTiers`, `SimpleThreatMatrix` |
 | `JCC.py` | `CyberSecurityOrgChart` (US cybersecurity organisations) |
-| `cyberdif.py` | `CyberAttacksPieChart` (2024 reported incidents by type) |
+| `cyberdif.py` | `CyberAttacksPieChart` (2024 reported incidents by type), `CyberStatisticsScene` (a closing text card) |
 | `cyberterror.py` | `CyberTerrorTargets` |
 | `terror.py` | `AttackOriginsPieChart` (nation-state actors) |
 | `simple_terror.py` | `CyberTerrorismScene` |
-| `ters.py` | `CybersecuritySources` (source list with a QR code) |
+| `ters.py` | `CybersecuritySources` (source list with a QR code, `CYBER.png`) |
 | `run_terror.py` | Runs `simple_terror.py` through a virtualenv at a fixed path on the author's machine |
 | `terror.html` | A React + Recharts dashboard component (JSX, despite the `.html` name) |
 
-Render one with, for example, `manimgl CTHREAT.py CyberThreatTiers`.
+All nine scenes render without LaTeX (they use `Text`, not `Tex`). To render one to a video file:
+
+```sh
+pip install manimgl          # needs ffmpeg on your PATH
+cd "manimgl animations"      # ters.py loads CYBER.png from the current folder
+manimgl CTHREAT.py CyberThreatTiers -w --hd
+```
+
+The video is written to `videos/CyberThreatTiers.mp4` in that folder. Leave out `-w` to open a preview window instead.
 
 ## Project structure
 
@@ -126,7 +147,7 @@ scrapers/                BaseScraper and one module per source group
 utils/database.py        SQLAlchemy models and query/export helpers
 utils/report.py          HTML report
 utils/logger.py          console logging (coloured in a terminal)
-docs/                    offline report demo, threat-actor listing script, screenshots
+docs/                    offline report demo, threat-actor listing script, screenshots, animation stills
 manimgl animations/      Manim scenes from the same research
 ```
 

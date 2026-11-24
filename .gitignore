@@ -53,3 +53,5 @@ data/*.html
 .Trashes
 ehthumbs.db
 Thumbs.db 
+# ManimGL render output
+manimgl animations/videos/
