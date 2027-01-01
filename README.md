@@ -8,22 +8,22 @@ A Python command-line tool that collects cybersecurity advisories, known exploit
 
 ## What works today
 
-Most of the sites this scraper was written for have since moved their pages or block scripted requests. A full `python main.py --report` run on 2026-12-13 (Python 3.14, from a home connection) gave:
+Most of the sites this scraper was written for have since moved their pages or block scripted requests. A full `python main.py --report` run on 2027-01-01 (Python 3.14, from a home connection) gave:
 
-| `--sources` key | Sites | Result on 2026-12-13 |
+| `--sources` key | Sites | Result on 2027-01-01 |
 |---|---|---|
-| `mitre` | MITRE ATT&CK (the `enterprise-attack.json` file in [mitre/cti](https://github.com/mitre/cti)) | **193 threat actors saved** |
+| `mitre` | MITRE ATT&CK (the `enterprise-attack.json` file in [mitre/cti](https://github.com/mitre/cti)) | **195 threat actors saved**, 15 of them retired by ATT&CK (see [Known issues](#known-issues)) |
 | `us-cert` | CISA Known Exploited Vulnerabilities page, US-CERT alerts | 0 (the catalog page loads but has no table any more; the alerts address redirects to CISA's advisories page, which parses to 0 items) |
 | `cisa-dhs` | CISA Known Exploited Vulnerabilities page, alerts, bulletins | 0 (same catalog page and alerts redirect as `us-cert`; the bulletins address redirects to CISA's bulletins page, which parses to 0 items) |
-| `fbi-cyber` | FBI cyber alerts, PINs, FLASH reports, IC3 | 0 (the three FBI pages 404; IC3 loads but parses 0 items) |
-| `nsa-dod` | NSA advisories and alerts, US Cyber Command, DC3 | 0 (NSA and Cyber Command return 403; `www.dc3.mil` doesn't resolve) |
+| `fbi-cyber` | FBI cyber alerts, PINs, FLASH reports, IC3 | 0 (the FBI alerts page returned 503, then timed out; the PIN and FLASH pages 404; IC3 loads but parses 0 items) |
+| `nsa-dod` | NSA advisories and alerts, US Cyber Command, DC3 | 0 (all four pages return 403) |
 | `nist-standards` | NIST CSF updates, NVD, NCCoE, SP 800 publications | 0 (CSF and NVD parse 0 items; NCCoE 403; SP 800 page 404) |
 | `research-academic` | SEI, CERIAS, Stanford Cyber Initiative, DARPA I2O | 0 (all four pages 404) |
 | `industry-orgs` | SANS ISC, Cyber Threat Alliance, CIS, FS-ISAC, MS-ISAC, FIRST, CERT/CC | 0 (SANS, CIS, FS-ISAC, MS-ISAC and CERT/CC load but parse 0 items; FIRST 404s; Cyber Threat Alliance closes the connection) |
 
-Since the first check on 2026-11-05, the three CISA pages have stopped returning 403, but none of them has the markup the scrapers look for: the catalog page now lists entries as `c-teaser` articles (20 on the first load), not in the `usa-table` the scrapers search for. `www.dc3.mil` returned 403 then and doesn't resolve now. The rest is unchanged.
+Since the first check on 2026-11-05, the three CISA pages have stopped returning 403, but none of them has the markup the scrapers look for: the catalog page now lists entries as `c-teaser` articles (20 on the first load), not in the `usa-table` the scrapers search for. `www.dc3.mil` didn't resolve on 2026-12-13 but returns 403 again now. The FBI alerts page was a 404 on both earlier checks.
 
-CISA still publishes the same catalog as a JSON feed (`https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json`, 1,826 entries on 2026-12-13, catalog version 2026.12.11), so the vulnerability scrapers could be pointed there.
+CISA still publishes the same catalog as a JSON feed (`https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json`, 1,883 entries on 2027-01-01, catalog version 2026.12.31), so the vulnerability scrapers could be pointed there.
 
 ## How it fits together
 
@@ -96,11 +96,12 @@ paths = db.export_to_json(output_dir="exports")   # one JSON file per record typ
 ## Known issues
 
 - Only the MITRE scraper returns data right now (see [What works today](#what-works-today)).
-- Running a scraper again stores every record again: two MITRE runs leave 386 rows, not 193.
 - MITRE threat actors get a `source_url` built from the STIX ID (`/groups/intrusion-set--…`), which 404s. The ATT&CK group ID (`G0006` etc.) ends up in `capabilities`; `https://attack.mitre.org/groups/G0006/` is the working link. `country`, `motivation`, `first_seen` and `last_seen` are always empty because the JSON doesn't carry them.
 - No scraper writes incidents, so that table stays empty.
 - The report's "Data Sources" list is fixed text and names sites this tool doesn't scrape (ENISA, NCSC, ThreatPost).
 - Requests use a fixed Chrome 91 user agent and don't check robots.txt; the only delays are between retries.
+- The MITRE file keeps groups that ATT&CK has retired, and the scraper saves them like the rest. On 2027-01-01 that was 15 of the 195: 6 revoked in favour of another group (`APT34` is now `OilRig`, `UNC2452` is now `APT29`) and 9 deprecated. Nothing in the saved row marks them.
+- Running a scraper again stores every record again: two MITRE runs leave 390 rows, not 195.
 
 ## manimgl animations
 
