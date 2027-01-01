@@ -41,7 +41,7 @@ flowchart LR
 
 - `main.py` builds the eight scrapers, runs the ones you pick (all by default), and optionally writes a report. `--schedule N` runs once, then again every N hours until you stop it.
 - Every scraper inherits `BaseScraper`, which fetches pages with three tries and an increasing pause between them, parses HTML, and tags each record with its source and scrape time before saving.
-- `Database` stores four record types in `data/cyber_intel.db`: vulnerabilities, alerts, threat actors and incidents.
+- `Database` stores four record types in `data/cyber_intel.db`: vulnerabilities, alerts, threat actors and incidents. Scraping a source again updates the rows it already has, so `scrape_date` is the last time a record was seen.
 - The report shows a count for each type, the 20 most recent vulnerabilities and the 10 most recent alerts.
 
 ## Setup
@@ -101,7 +101,7 @@ paths = db.export_to_json(output_dir="exports")   # one JSON file per record typ
 - The report's "Data Sources" list is fixed text and names sites this tool doesn't scrape (ENISA, NCSC, ThreatPost).
 - Requests use a fixed Chrome 91 user agent and don't check robots.txt; the only delays are between retries.
 - The MITRE file keeps groups that ATT&CK has retired, and the scraper saves them like the rest. On 2027-01-01 that was 15 of the 195: 6 revoked in favour of another group (`APT34` is now `OilRig`, `UNC2452` is now `APT29`) and 9 deprecated. Nothing in the saved row marks them.
-- Running a scraper again stores every record again: two MITRE runs leave 390 rows, not 195.
+- Databases filled before scrapers updated rows in place keep their old duplicates. Delete `data/cyber_intel.db` and scrape again to start clean.
 
 ## manimgl animations
 
@@ -151,6 +151,7 @@ utils/database.py        SQLAlchemy models and query/export helpers
 utils/report.py          HTML report
 utils/logger.py          console logging (coloured in a terminal)
 docs/                    offline report demo, threat-actor listing script, screenshots, animation stills
+tests/                   database tests (`python -m unittest discover tests`)
 manimgl animations/      Manim scenes from the same research
 ```
 

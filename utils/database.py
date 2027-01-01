@@ -176,9 +176,33 @@ class Database:
         
         logger.info(f"Database initialized at {db_path}")
     
+    @staticmethod
+    def _record_key(content_type: str, record: Dict) -> Optional[tuple]:
+        """
+        Identify a record within its source, or return None if it can't be.
+        
+        Alerts use the URL and title, not alert_id, because several scrapers
+        build alert_id from the date alone.
+        """
+        if content_type == 'vulnerability':
+            # CERT/CC notes can lack a CVE, and one CVE can have several notes
+            fields = ('cve_id', 'source_url')
+        elif content_type == 'alert':
+            fields = ('url', 'title')
+        elif content_type == 'threat_actor':
+            fields = ('name',)
+        else:
+            fields = ('title', 'incident_date')
+        
+        values = tuple(record.get(field) for field in fields)
+        return (record.get('source'),) + values if any(values) else None
+    
     def save(self, data: Union[Dict, List], content_type: str) -> bool:
         """
         Save data to the database.
+        
+        A record that was stored by an earlier scrape of the same source is
+        updated in place, so scrape_date is the last time it was seen.
         
         Args:
             data: Dictionary or list of dictionaries to save
@@ -206,6 +230,14 @@ class Database:
             
             model_class = model_map[content_type]
             
+            # Index the rows already stored for these sources by their key
+            sources = {item.get('source') for item in data}
+            known = {}
+            for row in session.query(model_class).filter(model_class.source.in_(sources)):
+                key = self._record_key(content_type, vars(row))
+                if key:
+                    known.setdefault(key, row)
+            
             # Process each item
             for item in data:
                 # Special processing for JSON fields
@@ -218,9 +250,17 @@ class Database:
                 if content_type == 'incident' and 'target_countries' in item and isinstance(item['target_countries'], list):
                     item['target_countries'] = json.dumps(item['target_countries'])
                 
-                # Create model instance
-                model_instance = model_class(**item)
-                session.add(model_instance)
+                # Update the row from an earlier scrape if there is one
+                key = self._record_key(content_type, item)
+                row = known.get(key) if key else None
+                if row is None:
+                    row = model_class(**item)
+                    session.add(row)
+                    if key:
+                        known[key] = row
+                else:
+                    for field, value in item.items():
+                        setattr(row, field, value)
             
             session.commit()
             return True
