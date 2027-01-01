@@ -122,7 +122,8 @@ class BaseScraper(ABC):
                 data['source'] = self.source_name
                 data['scrape_date'] = datetime.now()
             
-            self.db.save(data, content_type)
+            if not self.db.save(data, content_type):
+                return False
             count = len(data) if isinstance(data, list) else 1
             logger.info(f"Saved {count} {content_type} items from {self.source_name}")
             return True
